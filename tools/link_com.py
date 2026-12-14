@@ -29,9 +29,46 @@ class Object:
             yield label, value, info >> 4, section
 
 
+def symbols(objects):
+    globals_by_name = {}
+    for obj in objects:
+        for index, section in enumerate(obj.sections):
+            if section[1] == 2:
+                for name, value, binding, source in obj.symbols(index):
+                    if binding == 1 and source in obj.addresses:
+                        if name in globals_by_name:
+                            raise ValueError(f"Duplicate symbol: {name}")
+                        globals_by_name[name] = obj.addresses[source] + value
+
+    return globals_by_name
+
+
+def relocate(objects, image, origin, globals_by_name):
+    absolute_addresses = []
+    for obj in objects:
+        for index, section in enumerate(obj.sections):
+            if section[1] != 9 or section[7] not in obj.addresses:
+                continue
+            symbols = list(obj.symbols(section[6]))
+            for offset, info in struct.iter_unpack("<II", obj.body(index)):
+                address = obj.addresses[section[7]] + offset
+                label, value, _, source = symbols[info >> 8]
+                target = obj.addresses[source] + value if source else globals_by_name[label]
+                if info & 255 == 2:  # R_386_PC32
+                    target -= address
+                elif info & 255 == 1:  # R_386_32
+                    absolute_addresses.append(address)
+                else:
+                    raise ValueError(f"Unsupported i386 relocation: {info & 255}")
+                position = address - origin
+                addend, = struct.unpack_from("<i", image, position)
+                struct.pack_into("<I", image, position, (target + addend) & 0xFFFFFFFF)
+
+    return absolute_addresses
+
+
 def link(objects):
     image = bytearray()
-    globals_by_name = {}
 
     for obj in objects:
         for index, section in enumerate(obj.sections):
@@ -45,34 +82,11 @@ def link(objects):
                 raise ValueError(f"Unsupported allocated section type {kind}")
             image.extend(bytes(size) if kind == 8 else obj.body(index))
 
-        for index, section in enumerate(obj.sections):
-            if section[1] == 2:
-                for name, value, binding, source in obj.symbols(index):
-                    if binding == 1 and source in obj.addresses:
-                        if name in globals_by_name:
-                            raise ValueError(f"Duplicate symbol: {name}")
-                        globals_by_name[name] = obj.addresses[source] + value
-
+    globals_by_name = symbols(objects)
     if globals_by_name.get("_start") != ORIGIN or len(image) > 0xE000:
         raise ValueError("DOS entry point or segment size is invalid")
 
-    for obj in objects:
-        for index, section in enumerate(obj.sections):
-            if section[1] != 9 or section[7] not in obj.addresses:
-                continue
-            symbols = list(obj.symbols(section[6]))
-            for offset, info in struct.iter_unpack("<II", obj.body(index)):
-                address = obj.addresses[section[7]] + offset
-                label, value, _, source = symbols[info >> 8]
-                target = obj.addresses[source] + value if source else globals_by_name[label]
-                if info & 255 == 2:  # R_386_PC32
-                    target -= address
-                elif info & 255 != 1:  # R_386_32
-                    raise ValueError(f"Unsupported i386 relocation: {info & 255}")
-                position = address - ORIGIN
-                addend, = struct.unpack_from("<i", image, position)
-                struct.pack_into("<I", image, position, (target + addend) & 0xFFFFFFFF)
-
+    relocate(objects, image, ORIGIN, globals_by_name)
     return image
 
 

@@ -3,13 +3,16 @@ PYTHON ?= python3
 NODE ?= node
 NATIVE_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror
 DOS_FLAGS = --target=i386-none-elf -m16 -std=c11 -Os -ffreestanding -fno-pic -fno-stack-protector -fno-jump-tables -fno-asynchronous-unwind-tables
+WIN_FLAGS = --target=i386-none-elf -std=c11 -Os -ffreestanding -fno-pic -fno-stack-protector -fno-jump-tables -fno-asynchronous-unwind-tables
+WIN_OBJECTS = build/windows.win.o build/terminal.win.o build/vm.win.o
 DOS_OBJECTS = build/dos-start.o build/terminal.dos.o build/dos.dos.o build/vm.dos.o
 
-.PHONY: all mac web dos test clean
-all: mac web dos
+.PHONY: all mac web dos windows test clean
+all: mac web dos windows
 mac: dist/polar-courier
 web: dist/play.html
 dos: dist/POLAR.COM
+windows: dist/PolarCourier.exe
 
 build dist:
 	mkdir -p $@
@@ -41,10 +44,19 @@ build/dos-start.o: src/dos-start.S | build
 dist/POLAR.COM: $(DOS_OBJECTS) tools/link_com.py | dist
 	$(PYTHON) tools/link_com.py $@ $(DOS_OBJECTS)
 
+build/%.win.o: src/%.c build/data.h | build
+	$(CLANG) $(WIN_FLAGS) -Ibuild -c $< -o $@
+
+dist/PolarCourier.exe: $(WIN_OBJECTS) tools/link_pe.py tools/link_com.py | dist
+	$(PYTHON) tools/link_pe.py $@ $(WIN_OBJECTS)
+
 build/vm-native-test: tests/vm_driver.c src/vm.c | build
 	$(CLANG) $(NATIVE_FLAGS) $^ -o $@
 
-test: all build/vm-native-test
+build/win-console-test: tests/win_console.c src/windows.c src/terminal.c src/vm.c build/data.h | build
+	$(CLANG) $(NATIVE_FLAGS) -Ibuild tests/win_console.c src/windows.c src/terminal.c src/vm.c -o $@
+
+test: all build/vm-native-test build/win-console-test
 	$(NODE) --test tests/game.test.cjs
 
 clean:

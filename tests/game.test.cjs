@@ -157,20 +157,22 @@ function solve(level) {
     return null;
 }
 
-test("every level can be completed, and the native terminal plays all three in sequence", context => {
+test("the Unix terminal and Win32 adapter can both play all three routes", context => {
     const solutions = levels.map(level => {
         const path = solve(level);
         assert.ok(path, `No solution for ${level.title}`);
         context.diagnostic(`${level.title}: ${path.length} / ${level.energy} turns`);
         return path;
     });
-    const result = spawnSync("dist/polar-courier", [], {
-        input: solutions.join("n") + "q", encoding: "utf8",
-    });
-    assert.ifError(result.error);
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal((result.stdout.match(/Route complete!/g) || []).length, 2);
-    assert.match(result.stdout, /All routes complete!/);
+    for (const executable of ["dist/polar-courier", "build/win-console-test"]) {
+        const result = spawnSync(executable, [], {
+            input: solutions.join("n") + "q", encoding: "utf8",
+        });
+        assert.ifError(result.error);
+        assert.equal(result.status, 0, result.stderr);
+        assert.equal((result.stdout.match(/Route complete!/g) || []).length, 2);
+        assert.match(result.stdout, /All routes complete!/);
+    }
 });
 
 test("offline web page boots WASM, reacts to buttons and keyboard, and advances levels", async () => {
