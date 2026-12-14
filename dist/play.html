@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Полярный курьер</title>
+  <style>:root {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: #e1f4f1;
+  background: #0b1417;
+  font-synthesis: none;
+  color-scheme: dark;
+  --mint: #89f3d4;
+  --muted: #9ab3b4;
+  --line: #31484b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 30% 0%, #183137, transparent 65%);
+}
+main { max-width: 1000px; margin: auto; padding: 58px 24px 32px; }
+.hero { margin-bottom: 27px; }
+.subtitle, .route, dt, kbd, .hint { font-family: ui-monospace, monospace; }
+.subtitle { color: var(--mint); font-size: .76rem; letter-spacing: .19em; }
+h1 { margin: 8px 0 11px; font-size: clamp(2rem, 5vw, 3.7rem); letter-spacing: -.055em; line-height: 1.04; }
+.hero p:last-child { margin: 0; color: var(--muted); line-height: 1.5; }
+.console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 276px;
+  gap: 23px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #121f23;
+}
+.route { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; color: var(--muted); font-size: .8rem; }
+.route strong { color: #e1f4f1; font-size: 1rem; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0a1417;
+}
+.tile { display: grid; place-items: center; aspect-ratio: 1.17; border-radius: 4px; background: #17292c; color: var(--mint); font-weight: 800; font-size: clamp(.83rem, 3.3vw, 1.6rem); }
+.tile.wall { background: repeating-linear-gradient(135deg, #283e42 0 4px, #30484b 4px 5px, #283e42 5px 9px); }
+.drone, .tile.drone { background: var(--mint); color: #10282a; box-shadow: inset 0 -3px #57bcaa; }
+.battery, .tile.battery { color: #ffe092; background: #3a3325; }
+.positive, .tile.positive { color: #9cdbff; background: #233b4f; }
+.negative, .tile.negative { color: #ffc3a8; background: #4d312f; }
+.exit, .tile.exit { color: #a4e5cf; background: #23433e; }
+.tile.locked { color: #adbdbe; background: #283739; }
+.message { min-height: 2.5em; margin: 14px 0 0; color: var(--mint); line-height: 1.35; }
+aside { display: flex; flex-direction: column; gap: 12px; }
+.telemetry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid var(--line); border-radius: 8px; }
+.telemetry div { text-align: center; padding: 9px 3px; }
+.telemetry div + div { border-left: 1px solid var(--line); }
+dt { color: var(--muted); font-size: .68rem; }
+dd { margin: 3px 0 0; font-size: 1.55rem; color: var(--mint); font-weight: 750; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 5px; padding: 0; margin: 0; list-style: none; color: var(--muted); font-size: .82rem; }
+.legend li { display: flex; align-items: center; gap: 4px; }
+.chip { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 3px; }
+.controls { display: grid; gap: 7px; }
+.dpad { display: grid; grid-template: repeat(2, 41px) / repeat(3, 1fr); gap: 5px; }
+.dpad button:first-child { grid-column: 2; }
+.dpad button:nth-child(2) { grid-column: 1; }
+button {
+  min-height: 39px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #1d3034;
+  color: #e1f4f1;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover:enabled { background: #2b474c; }
+button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+.dpad button { font-size: 1.15rem; }
+.flip, .reset { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; font-size: .82rem; }
+.reset { background: transparent; }
+.next { background: var(--mint); color: #10282a; }
+.next:hover:enabled { background: #b0ffe9; }
+kbd { color: var(--muted); font-size: .75rem; }
+.hint { margin: 0; color: var(--muted); font-size: .69rem; }
+@media (max-width: 680px) {
+  main { padding: 25px 12px; }
+  .console { grid-template-columns: 1fr; gap: 12px; padding: 12px; }
+  .tile { aspect-ratio: 1.3; }
+  .message { min-height: 1.4em; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="subtitle">POLAR COURIER</p>
+      <h1>Полярный курьер</h1>
+      <p>Собери батареи и доведи дрон до выхода. Через шлюз можно пройти с такой же полярностью.</p>
+    </header>
+    <section class="console" aria-label="Игра">
+      <div class="game">
+        <div class="route"><span id="level"></span><strong id="level-name"></strong></div>
+        <div id="board" class="board" role="img" aria-label="Игровое поле"></div>
+        <p id="message" class="message" role="status">Загрузка игры…</p>
+      </div>
+      <aside>
+        <dl class="telemetry">
+          <div><dt>Энергия</dt><dd id="energy">–</dd></div>
+          <div><dt>Батареи</dt><dd id="remaining">–</dd></div>
+          <div><dt>Полярность</dt><dd id="polarity">–</dd></div>
+        </dl>
+        <ul class="legend">
+          <li><b class="chip drone">◆</b> Дрон</li>
+          <li><b class="chip battery">▰</b> Батарея</li>
+          <li><b class="chip positive">+</b><b class="chip negative">−</b> Шлюзы</li>
+          <li><b class="chip exit">↗</b> Выход</li>
+        </ul>
+        <div class="controls">
+          <div class="dpad" aria-label="Перемещение">
+            <button data-action="1" aria-label="Вверх">↑</button>
+            <button data-action="3" aria-label="Влево">←</button>
+            <button data-action="2" aria-label="Вниз">↓</button>
+            <button data-action="4" aria-label="Вправо">→</button>
+          </div>
+          <button data-action="5" class="flip">Сменить полярность <kbd>F</kbd></button>
+        </div>
+        <p class="hint">Стрелки / WASD · F переключает заряд</p>
+        <button id="next" class="next" hidden>Следующий маршрут</button>
+        <button id="reset" class="reset">Начать заново <kbd>R</kbd></button>
+      </aside>
+    </section>
+  </main>
+  <script>
+  const DATA = {"width": 9, "height": 7, "boardBase": 16, "registers": {"action": 0, "player": 1, "polarity": 2, "energy": 3, "remaining": 4, "status": 5, "message": 6, "target": 7, "tile": 8, "address": 9}, "program": [1, 6, 0, 0, 7, 5, 0, 52, 6, 0, 5, 37, 2, 7, 1, 0, 6, 0, 1, 10, 6, 0, 2, 12, 6, 0, 3, 14, 7, 0, 4, 52, 3, 7, 1, 0, 8, 15, 0, 0, 3, 7, -9, 0, 8, 15, 0, 0, 3, 7, 9, 0, 8, 15, 0, 0, 3, 7, -1, 0, 2, 9, 7, 0, 3, 9, 16, 0, 4, 8, 9, 0, 6, 8, 35, 47, 6, 8, 43, 24, 6, 8, 45, 26, 6, 8, 69, 28, 6, 8, 42, 31, 8, 35, 0, 0, 7, 2, 0, 49, 8, 35, 0, 0, 7, 2, 1, 49, 8, 35, 0, 0, 7, 4, 0, 51, 1, 5, 1, 0, 8, 35, 0, 0, 1, 8, 46, 0, 5, 9, 8, 0, 3, 4, -1, 0, 1, 6, 4, 0, 2, 1, 7, 0, 8, 42, 0, 0, 6, 2, 0, 40, 1, 2, 0, 0, 8, 41, 0, 0, 1, 2, 1, 0, 1, 6, 5, 0, 3, 3, -1, 0, 7, 3, 0, 52, 7, 5, 0, 52, 1, 5, 2, 0, 8, 52, 0, 0, 1, 6, 1, 0, 8, 52, 0, 0, 1, 6, 2, 0, 8, 52, 0, 0, 1, 6, 3, 0, 0, 0, 0, 0], "levels": [{"title": "Cold Storage", "energy": 29, "rows": ["#########", "#@..*#..#", "#.#.##*.#", "#.#-...##", "#*#.##..#", "#...#..E#", "#########"], "name": "\u0425\u043e\u043b\u043e\u0434\u043d\u044b\u0439 \u0441\u043a\u043b\u0430\u0434", "start": 10, "cells": 3, "board": "##########...*#..##.#.##*.##.#-...###*#.##..##...#..E##########"}, {"title": "Switchyard", "energy": 23, "rows": ["#########", "#@...#*E#", "#.##-#.+#", "#..#...##", "#*.##.#.#", "#..+*...#", "#########"], "name": "\u0420\u0430\u0441\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u0435\u043b\u044c\u043d\u0430\u044f", "start": 10, "cells": 3, "board": "##########....#*E##.##-#.+##..#...###*.##.#.##..+*...##########"}, {"title": "Night Run", "energy": 24, "rows": ["#########", "#@.-*#.E#", "#.##.#.+#", "#.*#...##", "##+#-##.#", "#..*....#", "#########"], "name": "\u041d\u043e\u0447\u043d\u043e\u0439 \u043c\u0430\u0440\u0448\u0440\u0443\u0442", "start": 10, "cells": 3, "board": "##########..-*#.E##.##.#.+##.*#...####+#-##.##..*....##########"}]};
+
+  const WASM = "AGFzbQEAAAABCAFgA39/fwF/AwIBAAUDAQABBxMCBnZtX3J1bgAABm1lbW9yeQIACpQDAZEDAQd/QYECIQNBACEEAkADQEF/IQUgBEEASA0BIAQgAk4NASAEQQFqIQYgASAEQQR0aiIHKAIIIQggBygCBCEEAkACQAJAAkACQAJAAkAgBygCACIJQQRKDQACQCAJQQJKDQAgCUEBRg0CIAlBAkYNAyAJDQkgCQ8LIAlBA0YNAyAJQQRHDQggACAEQQJ0aiAAIAAgCEECdGooAgBBAnRqKAIANgIAIAYhBAwGCyAHKAIMIQcCQCAJQQZKDQAgCUEFRg0EIAlBBkcNCCAHIAYgACAEQQJ0aigCACAIRhshBAwGCyAJQQdGDQQgCUEIRg0FDAcLIAAgBEECdGogCDYCACAGIQQMBAsgACAEQQJ0aiAAIAhBAnRqKAIANgIAIAYhBAwDCyAAIARBAnRqIgQgBCgCACAIajYCACAGIQQMAgsgACAAIARBAnRqKAIAQQJ0aiAAIAhBAnRqKAIANgIAIAYhBAwBCyAGIAcgACAEQQJ0aigCACAIRhshBAtBfyEFIANBf2oiA0ECTw0ACwsgBQs=";
+  (async () => {
+    "use strict";
+
+    const { width, height, boardBase, registers: r, levels, program } = DATA;
+    const messages = ["", "Стена перекрывает путь.", "Переключи полярность, чтобы пройти.",
+        "Выход откроется после сбора всех батарей.", "Батарея собрана.", "Полярность переключена."];
+    const tiles = {
+        "#": ["wall", ""], ".": ["floor", ""], "*": ["battery", "▰"],
+        "+": ["positive", "+"], "-": ["negative", "−"], "E": ["exit", "↗"],
+    };
+    const keys = { ArrowUp: 1, w: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3,
+        ArrowRight: 4, d: 4, f: 5, ц: 1, ы: 2, ф: 3, в: 4, а: 5 };
+    const elements = Object.fromEntries(["board", "level", "level-name", "message",
+        "energy", "remaining", "polarity", "next", "reset"].map(id => [id, document.getElementById(id)]));
+    const buttons = [...document.querySelectorAll("[data-action]")];
+
+    try {
+        const bytes = Uint8Array.from(atob(WASM), character => character.charCodeAt(0));
+        const { instance } = await WebAssembly.instantiate(bytes);
+        const { memory, vm_run: turn } = instance.exports;
+        const state = new Int32Array(memory.buffer, 0, boardBase + width * height);
+        const programAddress = 512;
+        new Int32Array(memory.buffer, programAddress, program.length).set(program);
+        let level = 0;
+
+        const cells = Array.from({ length: width * height }, () => document.createElement("span"));
+        elements.board.append(...cells);
+
+        function draw() {
+            elements.level.textContent = `${level + 1} / ${levels.length}`;
+            elements["level-name"].textContent = levels[level].name;
+            elements.energy.textContent = state[r.energy];
+            elements.remaining.textContent = state[r.remaining];
+            elements.polarity.textContent = state[r.polarity] ? "−" : "+";
+
+            for (const [index, cell] of cells.entries()) {
+                const tile = String.fromCharCode(state[boardBase + index]);
+                const [kind, mark] = tiles[tile];
+                const isPlayer = index === state[r.player];
+                cell.className = "tile " + (isPlayer ? "drone" : kind);
+                cell.textContent = isPlayer ? "◆" : mark;
+                if (!isPlayer && tile === "E" && state[r.remaining]) cell.classList.add("locked");
+            }
+
+            const status = state[r.status];
+            buttons.forEach(button => { button.disabled = status !== 0; });
+            const last = level === levels.length - 1;
+            elements.next.hidden = status !== 1 || last;
+            elements.message.textContent = status === 1
+                ? (last ? "Все маршруты пройдены." : "Маршрут пройден.")
+                : status === 2 ? "Энергия закончилась. Начни маршрут заново."
+                    : messages[state[r.message]];
+        }
+
+        function load() {
+            const stage = levels[level];
+            state.fill(0);
+            state[r.player] = stage.start;
+            state[r.energy] = stage.energy;
+            state[r.remaining] = stage.cells;
+            for (let index = 0; index < stage.board.length; ++index) {
+                state[boardBase + index] = stage.board.charCodeAt(index);
+            }
+            draw();
+        }
+
+        function act(action) {
+            if (state[r.status]) return;
+            state[r.action] = action;
+            if (turn(0, programAddress, program.length / 4) !== 0) {
+                elements.message.textContent = "Ошибка игровой логики. Перезапусти маршрут.";
+                return;
+            }
+            draw();
+        }
+
+        function reset() {
+            if (state[r.status] === 1 && level === levels.length - 1) level = 0;
+            load();
+        }
+
+        function next() {
+            if (state[r.status] === 1 && level < levels.length - 1) {
+                level++;
+                load();
+            }
+        }
+
+        buttons.forEach(button => button.addEventListener("click", () => act(Number(button.dataset.action))));
+        elements.reset.addEventListener("click", reset);
+        elements.next.addEventListener("click", next);
+        document.addEventListener("keydown", event => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+            if (Object.hasOwn(keys, key) || ["r", "к", "n", "т"].includes(key)) {
+                event.preventDefault();
+                if (event.repeat) return;
+                if (Object.hasOwn(keys, key)) act(keys[key]);
+                else if (key === "r" || key === "к") reset();
+                else next();
+            }
+        });
+        load();
+    } catch (error) {
+        elements.message.textContent = "Не удалось запустить WebAssembly.";
+        console.error(error);
+    }
+})();
+
+  </script>
+</body>
+</html>
