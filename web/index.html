@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Полярный курьер</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="subtitle">POLAR COURIER</p>
+      <h1>Полярный курьер</h1>
+      <p>Собери батареи и доведи дрон до выхода. Через шлюз можно пройти с такой же полярностью.</p>
+    </header>
+    <section class="console" aria-label="Игра">
+      <div class="game">
+        <div class="route"><span id="level"></span><strong id="level-name"></strong></div>
+        <div id="board" class="board" role="img" aria-label="Игровое поле"></div>
+        <p id="message" class="message" role="status">Загрузка игры…</p>
+      </div>
+      <aside>
+        <dl class="telemetry">
+          <div><dt>Энергия</dt><dd id="energy">–</dd></div>
+          <div><dt>Батареи</dt><dd id="remaining">–</dd></div>
+          <div><dt>Полярность</dt><dd id="polarity">–</dd></div>
+        </dl>
+        <ul class="legend">
+          <li><b class="chip drone">◆</b> Дрон</li>
+          <li><b class="chip battery">▰</b> Батарея</li>
+          <li><b class="chip positive">+</b><b class="chip negative">−</b> Шлюзы</li>
+          <li><b class="chip exit">↗</b> Выход</li>
+        </ul>
+        <div class="controls">
+          <div class="dpad" aria-label="Перемещение">
+            <button data-action="1" aria-label="Вверх">↑</button>
+            <button data-action="3" aria-label="Влево">←</button>
+            <button data-action="2" aria-label="Вниз">↓</button>
+            <button data-action="4" aria-label="Вправо">→</button>
+          </div>
+          <button data-action="5" class="flip">Сменить полярность <kbd>F</kbd></button>
+        </div>
+        <p class="hint">Стрелки / WASD · F переключает заряд</p>
+        <button id="next" class="next" hidden>Следующий маршрут</button>
+        <button id="reset" class="reset">Начать заново <kbd>R</kbd></button>
+      </aside>
+    </section>
+  </main>
+  <script>
+  /* GAME_DATA */
+  /* WASM_DATA */
+  /* FRONTEND */
+  </script>
+</body>
+</html>
