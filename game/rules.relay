@@ -1,0 +1,73 @@
+; Registers live alongside the board in VM memory.
+; Reset and next-level selection belong to the platform adapter.
+  set message 0
+  jne status 0 done
+  je action 5 flip
+
+  copy target player
+  je action 1 up
+  je action 2 down
+  je action 3 left
+  jne action 4 done
+  addi target 1
+  jump inspect
+up:
+  addi target -width
+  jump inspect
+down:
+  addi target width
+  jump inspect
+left:
+  addi target -1
+inspect:
+  copy address target
+  addi address board_base
+  read tile address
+  je tile '#' wall
+  je tile '+' positive_gate
+  je tile '-' negative_gate
+  je tile 'E' exit_gate
+  je tile '*' collect
+  jump move
+positive_gate:
+  jne polarity 0 denied
+  jump move
+negative_gate:
+  jne polarity 1 denied
+  jump move
+exit_gate:
+  jne remaining 0 locked
+  set status 1
+  jump move
+collect:
+  set tile '.'
+  write address tile
+  addi remaining -1
+  set message 4
+move:
+  copy player target
+  jump spend
+flip:
+  je polarity 0 switch_negative
+  set polarity 0
+  jump flipped
+switch_negative:
+  set polarity 1
+flipped:
+  set message 5
+spend:
+  addi energy -1
+  jne energy 0 done
+  jne status 0 done
+  set status 2
+  jump done
+wall:
+  set message 1
+  jump done
+denied:
+  set message 2
+  jump done
+locked:
+  set message 3
+done:
+  halt
