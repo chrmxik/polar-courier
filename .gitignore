@@ -3,3 +3,6 @@
 __pycache__/
 .DS_Store
 /dosbox/
+/polar-courier
+/polar-courier.exe
+/out/

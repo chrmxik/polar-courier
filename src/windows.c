@@ -1,4 +1,15 @@
-/* Win32 console adapter. No C runtime or SDK headers are required. */
+/* Native Windows builds use the system SDK. Cross-builds use the PE import table. */
+#if defined(_WIN32) && !defined(WIN_CONSOLE_TEST)
+#include <windows.h>
+typedef HANDLE Handle;
+typedef DWORD Dword;
+#define win_GetStdHandle GetStdHandle
+#define win_GetConsoleMode GetConsoleMode
+#define win_SetConsoleMode SetConsoleMode
+#define win_ReadFile ReadFile
+#define win_WriteFile WriteFile
+#define win_ExitProcess ExitProcess
+#else
 #ifdef __i386__
 #define WINAPI __attribute__((stdcall))
 #else
@@ -14,10 +25,16 @@ extern int (WINAPI *win_SetConsoleMode)(Handle, Dword);
 extern int (WINAPI *win_ReadFile)(Handle, void *, Dword, Dword *, void *);
 extern int (WINAPI *win_WriteFile)(Handle, const void *, Dword, Dword *, void *);
 extern void (WINAPI *win_ExitProcess)(Dword);
+
+
+enum {
+    STD_INPUT_HANDLE = -10, STD_OUTPUT_HANDLE = -11
+};
+#endif
+
 int game_main(void);
 
 enum {
-    STD_INPUT_HANDLE = -10, STD_OUTPUT_HANDLE = -11,
     PROCESSED_INPUT = 1, LINE_INPUT = 2, ECHO_INPUT = 4,
     PROCESSED_OUTPUT = 1, VIRTUAL_TERMINAL_PROCESSING = 4
 };
@@ -81,3 +98,11 @@ void win_start(void)
         win_SetConsoleMode(output, old_output);
     win_ExitProcess((Dword)result);
 }
+
+#if defined(_WIN32) && !defined(WIN_CONSOLE_TEST)
+int main(void)
+{
+    win_start();
+    return 0;
+}
+#endif

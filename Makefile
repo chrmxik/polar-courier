@@ -2,10 +2,28 @@ CLANG ?= clang
 PYTHON ?= python3
 NODE ?= node
 NATIVE_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror
-DOS_FLAGS = --target=i386-none-elf -m16 -std=c11 -Os -ffreestanding -fno-pic -fno-stack-protector -fno-jump-tables -fno-asynchronous-unwind-tables
+DOS_CC ?= $(CLANG) --target=i386-none-elf
+DOS_FLAGS = -m16 -march=i386 -mno-sse -mno-mmx -std=c11 -Os -ffreestanding -fno-pic -fno-stack-protector -fno-jump-tables -fno-asynchronous-unwind-tables
 WIN_FLAGS = --target=i386-none-elf -std=c11 -Os -ffreestanding -fno-pic -fno-stack-protector -fno-jump-tables -fno-asynchronous-unwind-tables
 WIN_OBJECTS = build/windows.win.o build/terminal.win.o build/vm.win.o
 DOS_OBJECTS = build/dos-start.o build/terminal.dos.o build/dos.dos.o build/vm.dos.o
+
+ifeq ($(OS),Windows_NT)
+ADAPTER = src/windows.c
+EXE = .exe
+else
+ADAPTER = src/unix.c
+endif
+GAME = polar-courier$(EXE)
+
+.PHONY: native run
+native: $(GAME)
+
+$(GAME): src/terminal.c src/vm.c $(ADAPTER) generated/data.h
+	$(CC) -std=c11 -O2 -Wall -Wextra -Igenerated src/terminal.c src/vm.c $(ADAPTER) -o $@
+
+run: native
+	./$(GAME)
 
 .PHONY: all mac web dos windows test clean
 all: mac web dos windows
@@ -24,7 +42,7 @@ build/data.js: build/data.h
 	@test -f $@ || $(PYTHON) tools/assemble.py
 
 dist/polar-courier: src/unix.c src/terminal.c src/vm.c build/data.h | dist
-	$(CLANG) $(NATIVE_FLAGS) -Ibuild src/unix.c src/terminal.c src/vm.c -o $@
+	$(CC) $(NATIVE_FLAGS) -Ibuild src/unix.c src/terminal.c src/vm.c -o $@
 
 build/vm.wasm.o: src/vm.c | build
 	$(CLANG) --target=wasm32 -Os -ffreestanding -fno-jump-tables -c $< -o $@
@@ -36,10 +54,10 @@ dist/play.html: build/vm.wasm build/data.js web/index.html web/game.js web/style
 	$(PYTHON) tools/package_web.py
 
 build/%.dos.o: src/%.c build/data.h | build
-	$(CLANG) $(DOS_FLAGS) -Ibuild -c $< -o $@
+	$(DOS_CC) $(DOS_FLAGS) -Ibuild -c $< -o $@
 
 build/dos-start.o: src/dos-start.S | build
-	$(CLANG) --target=i386-none-elf -m16 -c $< -o $@
+	$(DOS_CC) -m16 -c $< -o $@
 
 dist/POLAR.COM: $(DOS_OBJECTS) tools/link_com.py | dist
 	$(PYTHON) tools/link_com.py $@ $(DOS_OBJECTS)
@@ -51,13 +69,13 @@ dist/PolarCourier.exe: $(WIN_OBJECTS) tools/link_pe.py tools/link_com.py | dist
 	$(PYTHON) tools/link_pe.py $@ $(WIN_OBJECTS)
 
 build/vm-native-test: tests/vm_driver.c src/vm.c | build
-	$(CLANG) $(NATIVE_FLAGS) $^ -o $@
+	$(CC) $(NATIVE_FLAGS) $^ -o $@
 
 build/win-console-test: tests/win_console.c src/windows.c src/terminal.c src/vm.c build/data.h | build
-	$(CLANG) $(NATIVE_FLAGS) -Ibuild tests/win_console.c src/windows.c src/terminal.c src/vm.c -o $@
+	$(CC) $(NATIVE_FLAGS) -DWIN_CONSOLE_TEST -Ibuild tests/win_console.c src/windows.c src/terminal.c src/vm.c -o $@
 
-test: all build/vm-native-test build/win-console-test
+test: native build/data.js build/vm-native-test build/win-console-test
 	$(NODE) --test tests/game.test.cjs
 
 clean:
-	rm -rf build dist
+	rm -rf build $(GAME)

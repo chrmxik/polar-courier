@@ -5,7 +5,9 @@ const test = require("node:test");
 const vm = require("node:vm");
 const { width, height, boardBase, registers: r, levels, program } =
     vm.runInNewContext(fs.readFileSync("build/data.js", "utf8") + "\nDATA;");
-const { exports: wasm } = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("build/vm.wasm")));
+const page = fs.readFileSync("dist/play.html", "utf8");
+const encoded = page.match(/const WASM = "([^"]+)"/)[1];
+const { exports: wasm } = new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(encoded, "base64")));
 const address = 512;
 new Int32Array(wasm.memory.buffer, address, program.length).set(program);
 const memory = new Int32Array(wasm.memory.buffer, 0, boardBase + width * height);
@@ -164,7 +166,7 @@ test("the Unix terminal and Win32 adapter can both play all three routes", conte
         context.diagnostic(`${level.title}: ${path.length} / ${level.energy} turns`);
         return path;
     });
-    for (const executable of ["dist/polar-courier", "build/win-console-test"]) {
+    for (const executable of ["./polar-courier", "./build/win-console-test"]) {
         const result = spawnSync(executable, [], {
             input: solutions.join("n") + "q", encoding: "utf8",
         });
@@ -196,8 +198,7 @@ test("offline web page boots WASM, reacts to buttons and keyboard, and advances 
         querySelectorAll() { return buttons; },
         createElement() { return new Element(); },
     });
-    const html = fs.readFileSync("dist/play.html", "utf8");
-    const script = html.match(/<script>([\s\S]+)<\/script>/)[1];
+    const script = page.match(/<script>([\s\S]+)<\/script>/)[1];
     await vm.runInNewContext(script, { document, WebAssembly, atob, console });
     assert.equal(elements.get("board").children.length, width * height);
     buttons[4].click();

@@ -1,5 +1,6 @@
 """Translate the game's small assembly language to C and browser data."""
 import json
+import sys
 import shlex
 from pathlib import Path
 
@@ -68,8 +69,10 @@ def load_level(level):
 
 
 def main():
-    words = assemble(Path("game/rules.relay").read_text())
-    levels = [load_level(level) for level in json.loads(Path("game/levels.json").read_text())]
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("build")
+    output.mkdir(parents=True, exist_ok=True)
+    words = assemble(Path("game/rules.relay").read_text(encoding="utf-8"))
+    levels = [load_level(level) for level in json.loads(Path("game/levels.json").read_text(encoding="utf-8"))]
     data = dict(width=width, height=height, boardBase=board_base, registers=registers,
                 program=words, levels=levels)
 
@@ -88,8 +91,8 @@ def main():
         lines.append('    {"%s", "%s", %d, %d, %d},' % (
             level["title"], level["board"], level["start"], level["energy"], level["cells"]))
     lines.append("};")
-    Path("build/data.h").write_text("\n".join(lines) + "\n")
-    Path("build/data.js").write_text("const DATA = " + json.dumps(data) + ";\n")
+    (output / "data.h").write_bytes("\n".join(lines).encode("ascii") + b"\n")
+    (output / "data.js").write_text("const DATA = " + json.dumps(data) + ";\n")
 
 
 if __name__ == "__main__":

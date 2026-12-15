@@ -1,0 +1,22 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "CMake: configure game",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Polar Courier: Build and Run",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "build", "--config", "Release", "--target", "run"],
+            "dependsOn": "CMake: configure game",
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "focus": true, "reveal": "always", "clear": true },
+            "problemMatcher": []
+        }
+    ]
+}
