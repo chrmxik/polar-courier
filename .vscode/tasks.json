@@ -9,11 +9,21 @@
             "problemMatcher": []
         },
         {
-            "label": "Polar Courier: Build and Run",
+            "label": "CMake: build game",
             "type": "process",
             "command": "cmake",
-            "args": ["--build", "build", "--config", "Release", "--target", "run"],
+            "args": ["--build", "build", "--config", "Release"],
             "dependsOn": "CMake: configure game",
+            "problemMatcher": []
+        },
+        {
+            "label": "Polar Courier: Build and Run",
+            "type": "process",
+            "command": "${workspaceFolder}/build/polar-courier",
+            "windows": {
+                "command": "${workspaceFolder}/build/polar-courier.exe"
+            },
+            "dependsOn": "CMake: build game",
             "group": { "kind": "build", "isDefault": true },
             "presentation": { "focus": true, "reveal": "always", "clear": true },
             "problemMatcher": []
