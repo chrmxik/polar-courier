@@ -16,8 +16,15 @@
 
     try {
         const bytes = Uint8Array.from(atob(WASM), character => character.charCodeAt(0));
-        const { instance } = await WebAssembly.instantiate(bytes);
+        const module = await WebAssembly.compile(bytes);
+        const instance = await WebAssembly.instantiate(module);
+        function report(detail) {
+            if (typeof window !== "undefined" && window.parent !== window && location.protocol === "http:") {
+                window.parent.postMessage(detail, location.origin);
+            }
+        }
         const { memory, vm_run: turn } = instance.exports;
+        report({ exports: Object.keys(instance.exports), size: bytes.length });
         const state = new Int32Array(memory.buffer, 0, boardBase + width * height);
         const programAddress = 512;
         new Int32Array(memory.buffer, programAddress, program.length).set(program);
@@ -67,7 +74,10 @@
         function act(action) {
             if (state[r.status]) return;
             state[r.action] = action;
-            if (turn(0, programAddress, program.length / 4) !== 0) {
+            const before = state[r.energy];
+            const result = turn(0, programAddress, program.length / 4);
+            report({ action, result, before, energy: state[r.energy], polarity: state[r.polarity] });
+            if (result !== 0) {
                 elements.message.textContent = "Ошибка игровой логики. Перезапусти маршрут.";
                 return;
             }

@@ -113,3 +113,7 @@ ifeq ($(OS),Windows_NT)
 else
 	rm -rf build $(GAME)
 endif
+
+.PHONY: demo-web
+demo-web:
+	$(PYTHON) -u tools/demo_web.py

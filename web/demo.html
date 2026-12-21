@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Полярный курьер · Сборка WebAssembly</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1417;color:#e1f4f1;font:16px system-ui}
+main{max-width:1510px;margin:auto;padding:26px 3vw}header,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(23px,3vw,38px);letter-spacing:-.04em;margin:0 auto 0 0}
+a,small,code{color:#89f3d4}small{font:13px monospace;letter-spacing:.13em}
+nav{margin:17px 0;font:14px monospace}button{border:0;border-radius:9px;padding:13px 18px;font:bold 15px system-ui;background:#89f3d4;color:#09221b;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}#step{background:#294347;color:white}
+section{display:grid;grid-template-columns: minmax(390px, .92fr) 1.15fr;gap:22px}
+article,aside{border:1px solid #31484b;border-radius:13px;background:#102125;overflow:hidden}
+article{padding:14px 18px;margin:9px 0}article.done{border-left:4px solid #89f3d4}
+pre{margin:7px 0;color:#afc5ca;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-size:14px}p{color:#b4caca;margin:8px 0;line-height:1.45}aside{margin-top:9px;background:#0b1417}
+#info{padding:16px;background:#162c30;line-height:1.5}iframe{display:block;width:100%;height:780px;border:0}
+[hidden]{display:none}#empty{padding:35px;line-height:1.6}#empty strong{font-size:26px}#err{color:#ffb6a4}
+@media(max-width:900px){section{display:block}}
+</style>
+<main><small>POLAR COURIER / WEBASSEMBLY</small>
+<header><h1>Сборка из исходников</h1><button id="step">По шагам</button><button id="start">Собрать с нуля</button></header>
+<nav>Исходники <a href="/src/vm.c" target="_blank">src/vm.c</a><a href="/game/rules.relay" target="_blank">game/rules.relay</a><a href="/web/game.js" target="_blank">web/game.js</a><a href="/Makefile" target="_blank">Makefile</a></nav>
+<section><div><p id="status">Нажмите «По шагам», чтобы выполнять по одной команде.</p>
+<div id="list"></div><pre id="err"></pre></div>
+<aside><div id="info">Игра появится после сборки.</div>
+<div id="empty"><strong>Одно ядро на C</strong><p>Clang компилирует src/vm.c на этом компьютере. Браузер получает модуль WebAssembly и компилирует его через WebAssembly.compile().</p><p>После запуска нажмите F в игре. Здесь появятся код команды и изменение энергии после вызова vm_run.</p></div>
+<iframe hidden title="Полярный курьер"></iframe></aside></section></main>
+<script>
+const el=id=>document.getElementById(id), frame=document.querySelector('iframe');
+const names=['Компиляция C → объектный файл','Компоновка → модуль WebAssembly','Правила и уровни → байткод и данные','Упаковка игры → HTML','Браузер → WebAssembly.compile()'];
+let i=0;
+function reset(){
+ el('list').replaceChildren();el('err').textContent='';
+ frame.hidden=true;frame.removeAttribute('src');el('empty').hidden=false;
+ el('info').textContent='Игра появится после сборки.';
+ names.forEach((name,n)=>{let item=document.createElement('article');item.innerHTML='<b>0'+(n+1)+'　'+name+'</b><pre></pre><code></code>';el('list').append(item)});
+}
+reset();
+function done(n,log,result){
+ const a=el('list').children[n];a.className='done';a.querySelector('pre').textContent=log.trim();a.querySelector('code').textContent='✓ '+result;
+}
+async function post(path){
+ const r=await fetch(path,{method:'POST',headers:{'X-Polar-Demo':'1'}});
+ if(!r.ok)throw Error(await r.text());return r.json();
+}
+async function build(auto){
+ el('step').disabled=el('start').disabled=true;
+ try{
+ if(auto||i===0||i===4){
+ reset();i=0;const {folder}=await post('/start');
+ el('status').textContent='Новая папка '+folder+' · только исходники и инструменты';
+ }
+ do{
+ const x=await post('/step/'+i);
+ done(i,x.log,x.file+' · '+x.size+' байт');i++;
+ }while(auto&&i<4);
+ if(i===4){el('empty').hidden=true;frame.hidden=false;frame.src='/play';el('step').textContent='По шагам';el('info').textContent='Загрузка модуля…'}
+ else el('step').textContent='Следующий шаг · '+(i+1);
+ }catch(e){el('err').textContent=e.message;i=0}
+ finally{el('step').disabled=el('start').disabled=false}
+}
+el('step').onclick=()=>build(false);el('start').onclick=()=>build(true);
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+ const d=e.data;
+ if(d.exports){
+ done(4,'WebAssembly.instantiate(module)','Экспорт: '+d.exports.join(', ')+' · '+d.size+' байт');
+ el('info').textContent='Модуль запущен. Нажмите F для проверки вызова vm_run.';
+ frame.focus();
+ }else if(d.action){
+ el('info').textContent='vm_run → '+d.result+'   |   Команда '+d.action+'   |   Энергия '+d.before+' → '+d.energy+'   |   Полярность '+(d.polarity?'−':'+');
+ }
+});
+</script></html>
