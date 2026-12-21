@@ -34,5 +34,4 @@ echo Using "%MAKEBIN%" CC=%COMPILER% %GOAL%
 exit /b %errorlevel%
 :missing
 echo GNU Make and a C compiler are required. No downloads attempted.
-echo For a demo without compilation, open dist\PolarCourier.exe
 exit /b 1

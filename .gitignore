@@ -4,5 +4,5 @@ __pycache__/
 .DS_Store
 /dosbox/
 /polar-courier
-/polar-courier.exe
+*.[eE][xX][eE]
 /out/
