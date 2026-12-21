@@ -1,3 +1,9 @@
+.DEFAULT_GOAL := all
+.DELETE_ON_ERROR:
+ifeq ($(origin CC),default)
+CC = gcc
+endif
+
 CLANG ?= clang
 PYTHON ?= python3
 NODE ?= node
@@ -9,24 +15,29 @@ WIN_OBJECTS = build/windows.win.o build/terminal.win.o build/vm.win.o
 DOS_OBJECTS = build/dos-start.o build/terminal.dos.o build/dos.dos.o build/vm.dos.o
 
 ifeq ($(OS),Windows_NT)
+SHELL := cmd.exe
 ADAPTER = src/windows.c
+RUN = .\$(GAME)
+
 EXE = .exe
 else
 ADAPTER = src/unix.c
+RUN = ./$(GAME)
 endif
 GAME = polar-courier$(EXE)
 
-.PHONY: native run
+.PHONY: all native run
+all: native
 native: $(GAME)
 
-$(GAME): src/terminal.c src/vm.c $(ADAPTER) generated/data.h
+$(GAME): src/terminal.c src/vm.c $(ADAPTER) generated/data.h Makefile
 	$(CC) -std=c11 -O2 -Wall -Wextra -Igenerated src/terminal.c src/vm.c $(ADAPTER) -o $@
 
 run: native
-	./$(GAME)
+	$(RUN)
 
-.PHONY: all mac web dos windows test clean
-all: mac web dos windows
+.PHONY: platforms mac web dos windows test clean
+platforms: mac web dos windows
 mac: dist/polar-courier
 web: dist/play.html
 dos: dist/POLAR.COM
@@ -78,4 +89,8 @@ test: native build/data.js build/vm-native-test build/win-console-test
 	$(NODE) --test tests/game.test.cjs
 
 clean:
+ifeq ($(OS),Windows_NT)
+	if exist "$(GAME)" del /q "$(GAME)"
+else
 	rm -rf build $(GAME)
+endif

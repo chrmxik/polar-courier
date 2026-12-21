@@ -2,31 +2,18 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "CMake: configure game",
+            "label": "Polar Courier: Make and Run",
             "type": "process",
-            "command": "cmake",
-            "args": ["-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"],
-            "problemMatcher": []
-        },
-        {
-            "label": "CMake: build game",
-            "type": "process",
-            "command": "cmake",
-            "args": ["--build", "build", "--config", "Release"],
-            "dependsOn": "CMake: configure game",
-            "problemMatcher": []
-        },
-        {
-            "label": "Polar Courier: Build and Run",
-            "type": "process",
-            "command": "${workspaceFolder}/build/polar-courier",
+            "command": "make",
+            "args": ["run"],
+            "options": { "cwd": "${workspaceFolder}" },
             "windows": {
-                "command": "${workspaceFolder}/build/polar-courier.exe"
+                "command": "cmd.exe",
+                "args": ["/d", "/c", "run.cmd"]
             },
-            "dependsOn": "CMake: build game",
             "group": { "kind": "build", "isDefault": true },
             "presentation": { "focus": true, "reveal": "always", "clear": true },
-            "problemMatcher": []
+            "problemMatcher": ["$gcc"]
         }
     ]
 }

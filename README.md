@@ -4,20 +4,38 @@
 
 Механика пошагового лабиринта с предметами вдохновлена [Chip’s Challenge из каталога Old-Games.RU](https://www.old-games.ru/game/download/2110.html). Правила полярности, уровни и оформление разработаны для этого проекта.
 
-## Быстрый запуск из исходников
+## Запуск через GNU Make
 
-Откройте в VS Code корневую папку проекта с файлом `CMakeLists.txt`. Для сборки нужны CMake 3.16+, компилятор C11 и подходящий инструмент сборки. В Linux, WSL и виртуальной машине подойдёт GCC с Make или Ninja. В Windows подойдут Visual Studio Build Tools с компонентами C++ либо MinGW-w64.
+Скачайте **Code → Download ZIP**, распакуйте архив и откройте в VS Code папку, где рядом лежат `Makefile`, `run.cmd` и `src`. В **Terminal → New Terminal** выполните команду для своей системы.
 
-В терминале VS Code выполните из корня проекта:
+**Windows 10/11 x64, PowerShell или cmd**
+
+```powershell
+.\run.cmd
+```
+
+Можно также дважды щёлкнуть по `run.cmd`. Сценарий вызывает GNU Make с целью `run`. Он ищет MinGW в MSYS2 и Make с GCC или Clang в PATH. Если инструментов нет, при первом запуске скачивает LLVM-MinGW с GNU Make с GitHub (182 МиБ), проверяет SHA-256 и распаковывает в `%LOCALAPPDATA%\PolarCourier`. Нужны curl.exe, tar.exe и PowerShell. Для сборки без запуска используйте `.\run.cmd build`. При отсутствии сети и инструментов готовая игра открывается через `dist\PolarCourier.exe`.
+
+**Linux, WSL, macOS и Windows с установленными GNU Make и GCC**
+
+```sh
+make run
+```
+
+Если Make в Windows называется `mingw32-make`, выполните `mingw32-make run`. Команда `make` без аргументов только собирает игру в корне проекта. На Windows получается `polar-courier.exe`, на Unix — `polar-courier`. Правила и уровни уже подготовлены в `generated/data.h`. Для обычной сборки не нужны CMake, Python, Node.js или игровые библиотеки.
+
+В VS Code **Ctrl+Shift+B** (на Mac **⇧⌘B**) запускает эту же сборку и игру. Выберите вкладку Terminal и английскую раскладку. Для выхода нажмите Q.
+
+## Дополнительный вариант сборки через CMake
+
+При наличии CMake 3.16+, компилятора C11 и подходящего инструмента сборки:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-Запуск в Linux, WSL или macOS — `./build/polar-courier`. В Windows PowerShell — `.\build\polar-courier.exe`. Также можно выполнить `cmake --build build --config Release --target run`. В VS Code сочетание Ctrl+Shift+B (на Mac ⇧⌘B) запускает задачу **Polar Courier: Build and Run**. Для управления выберите вкладку Terminal и английскую раскладку.
-
-Если в Windows установлен только MinGW-w64, убедитесь, что `gcc` доступен в PATH, и выполните `.\make.bat`. Для CMake с MinGW укажите в первой команде `-G "MinGW Makefiles"` и используйте новую папку сборки при смене генератора. Если в Linux есть только GCC и Make, запустите `make run`.
+В Windows PowerShell выполните `.\build\polar-courier.exe`, в Unix — `./build/polar-courier`.
 
 CMake собирает игру для текущей ОС. При наличии Python 3.8+ он преобразует правила и уровни в заголовочный файл. Без Python используется готовый `generated/data.h`. При изменении правил обновите его командой `python3 tools/assemble.py generated` и удалите промежуточный `generated/data.js`. Для обычного запуска виртуальное окружение Python, интернет и дополнительные игровые библиотеки не требуются.
 
@@ -36,7 +54,7 @@ CMake собирает игру для текущей ОС. При наличи�
 
 ## Пересборка других платформ
 
-В Unix с Python 3 и Clang с целями wasm32 и i386 команды `make web`, `make windows`, `make dos`, `make mac` пересобирают соответствующие файлы в dist. Цель mac предназначена для запуска на Mac. Команда `make all` запускает все эти цели. На Linux x86 с GCC можно отдельно выполнить `make -B dos DOS_CC=gcc`.
+В Unix с Python 3 и Clang с целями wasm32 и i386 команды `make web`, `make windows`, `make dos`, `make mac` пересобирают соответствующие файлы в dist. Цель mac предназначена для запуска на Mac. Команда `make platforms` запускает все эти цели. На Linux x86 с GCC можно отдельно выполнить `make -B dos DOS_CC=gcc`.
 
 ## Как это работает
 
