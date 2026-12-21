@@ -8,7 +8,15 @@
 
 Скачайте **Code → Download ZIP**, распакуйте архив и откройте в VS Code папку, где рядом лежат `Makefile`, `run.cmd` и `src`. В **Terminal → New Terminal** выполните команду для своей системы.
 
-**В терминале VS Code на Windows, Linux, WSL и macOS**
+**В аудитории на Windows** откройте в VS Code внутреннюю папку `polar-courier-main` с файлом `Makefile`. В PowerShell выполните:
+
+```powershell
+.\run.cmd
+```
+
+Сценарий запускает GNU Make. Если в `C:\RKPS\mingw64\bin` есть `mingw32-make.exe` и `gcc.exe`, он использует их по полным путям и добавляет эту папку в PATH только на время запуска. Без сценария можно выполнить `C:\RKPS\mingw64\bin\mingw32-make.exe run`. При ошибке `cc1` проверьте наличие компонента командой `Get-ChildItem C:\RKPS\mingw64 -Filter cc1.exe -Recurse`.
+
+**Если команда make доступна в терминале VS Code на Windows, Linux, WSL или macOS**
 
 ```sh
 make run

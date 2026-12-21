@@ -5,6 +5,12 @@ set "GOAL=run"
 if /i "%~1"=="build" set "GOAL=all"
 set "MAKEBIN="
 set "COMPILER="
+if exist "C:\RKPS\mingw64\bin\gcc.exe" if exist "C:\RKPS\mingw64\bin\mingw32-make.exe" (
+  set "PATH=C:\RKPS\mingw64\bin;%PATH%"
+  set "MAKEBIN=C:\RKPS\mingw64\bin\mingw32-make.exe"
+  set "COMPILER=C:/RKPS/mingw64/bin/gcc.exe"
+  goto build
+)
 for %%D in (C:\msys64\mingw64\bin C:\msys64\ucrt64\bin C:\msys64\mingw32\bin) do (
   if exist "%%D\gcc.exe" (
     set "PATH=%%D;%PATH%"

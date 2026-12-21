@@ -13,10 +13,16 @@ DOS_OBJECTS = build/dos-start.o build/terminal.dos.o build/dos.dos.o build/vm.do
 
 ifeq ($(OS),Windows_NT)
 SHELL := cmd.exe
-# A VS Code terminal can see Make without seeing the MSYS2 compiler.
+# Keep GCC and its helper DLLs together even when Make is called by full path.
+RKPS_BIN := C:/RKPS/mingw64/bin
+ifneq ($(wildcard $(RKPS_BIN)/gcc.exe),)
+export PATH := C:\RKPS\mingw64\bin;$(PATH)
+endif
 ifeq ($(origin CC),default)
 CC := gcc
-ifneq ($(wildcard C:/msys64/mingw64/bin/gcc.exe),)
+ifneq ($(wildcard $(RKPS_BIN)/gcc.exe),)
+CC := $(RKPS_BIN)/gcc.exe
+else ifneq ($(wildcard C:/msys64/mingw64/bin/gcc.exe),)
 CC := C:/msys64/mingw64/bin/gcc.exe
 else ifneq ($(wildcard C:/msys64/ucrt64/bin/gcc.exe),)
 CC := C:/msys64/ucrt64/bin/gcc.exe

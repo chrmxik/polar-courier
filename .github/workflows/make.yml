@@ -27,3 +27,17 @@ jobs:
           }
           Get-Content -Raw tests/moves.txt | make run | Tee-Object -FilePath direct.log
           if ($LASTEXITCODE -ne 0 -or !(Select-String -Quiet -SimpleMatch 'All routes complete!' direct.log)) { exit 1 }
+      - name: Simulate the classroom MinGW layout outside PATH
+        shell: pwsh
+        run: |
+          $bin = Split-Path (Get-Command gcc.exe).Source
+          New-Item -ItemType Directory -Path C:\RKPS -Force
+          New-Item -ItemType Junction -Path C:\RKPS\mingw64 -Target (Split-Path $bin)
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item polar-courier.exe
+          cmd /d /c 'call run.cmd < tests\moves.txt > classroom.log'
+          Get-Content classroom.log -TotalCount 3
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Quiet -SimpleMatch 'All routes complete!' classroom.log)) { exit 1 }
+          Remove-Item polar-courier.exe
+          cmd /d /c 'C:\RKPS\mingw64\bin\mingw32-make.exe run < tests\moves.txt > fullpath.log'
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Quiet -SimpleMatch 'All routes complete!' fullpath.log)) { exit 1 }
