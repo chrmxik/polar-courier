@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Полярный курьер · Проверка ядра C</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1417;color:#e1f4f1;font:16px system-ui;margin:0;padding:2vw 3vw}h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em;margin:0}p{line-height:1.55;margin:10px 0}code,a{color:#89f3d4}a{font-size:14px}button{background:#89f3d4;color:#10282a;border:none;font-weight:bold;border-radius:8px;padding:13px 20px;cursor:pointer;font-size:16px}button+button{background:#263f45;color:white}button:disabled{opacity:.5}section{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}article{min-width:0;background:#142429;border:1px solid #345056;border-radius:14px;overflow:hidden}header{padding:14px 18px}h2{font-size:20px;margin:0 0 7px}output{display:block;color:#89f3d4;font:bold 20px system-ui;margin:7px 0}article+article output{color:#ffcb86}iframe{width:155%;height:940px;border:none;transform-origin:top left;transform:scale(.645)}.box{height:600px;overflow:hidden}#check{font:15px monospace;margin:14px 0;color:#a8d7dc}nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style>
+<h1>Как код на C влияет на игру в браузере</h1>
+<p>В копии B в начало <code>vm_run</code> добавлена одна строка <code>if (memory[0] == 5) return 0;</code> — пропустить команду F. <a href="change.txt" target="_blank">Сравнить исходники</a></p>
+<div id="check">Проверка файлов…</div>
+<nav><button disabled data-key="f">F · Сменить полярность в обеих играх</button><button disabled data-key="d">D · Шаг вправо</button><button disabled data-key="r">R · Сбросить</button></nav>
+<section></section>
+<script>
+const pair=['A','B'].map((id,n)=>{
+ const card=document.createElement('article');
+ card.innerHTML='<header><h2>'+id+' · '+(n?'В C отключена команда F':'Исходное ядро')+'</h2><a href="'+id+'/vm.c.txt" target="_blank">vm.c</a>　<a href="'+id+'/console.txt" target="_blank">Консоль после F</a>　<a href="'+id+'/" target="_blank">Открыть отдельно</a><output>Загрузка…</output></header><div class="box"><iframe src="'+id+'/"></iframe></div>';
+ document.querySelector('section').append(card);
+ return card;
+});
+function show(){
+ let ready=true;
+ for(const card of pair){
+  const doc=card.querySelector('iframe').contentDocument;
+  const energy=doc?.getElementById('energy')?.textContent;
+  const polarity=doc?.getElementById('polarity')?.textContent;
+  if(!doc?.querySelector('#board span')){ready=false;continue}
+  card.querySelector('output').textContent='Энергия '+energy+'　 Полярность '+polarity;
+ }
+ for(const b of document.querySelectorAll('button'))b.disabled=!ready;
+}
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{
+ for(const card of pair){
+  card.querySelector('iframe').contentDocument.dispatchEvent(new KeyboardEvent('keydown',{key:button.dataset.key}));
+ }
+ show();
+};
+setInterval(show,250);
+Promise.all(['index.html','polar_courier.js','polar_courier.wasm'].map(async name=>{
+ const [a,b]=await Promise.all(['A','B'].map(async id=>{
+  const res=await fetch(id+'/'+name,{cache:'no-store'});
+  if(!res.ok)throw Error(name);
+  return new Uint8Array(await res.arrayBuffer());
+ }));
+ return name+' '+(a.length===b.length&&a.every((v,i)=>v===b[i])?'совпадает':'различается');
+})).then(x=>document.getElementById('check').textContent=x.join('　·　')).catch(e=>document.getElementById('check').textContent='Ошибка сравнения '+e);
+</script></html>

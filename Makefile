@@ -132,3 +132,10 @@ endif
 .PHONY: demo-web
 demo-web:
 	$(PYTHON) -u tools/demo_web.py
+
+.PHONY: proof proof-build
+proof-build:
+	$(PYTHON) -u tools/proof.py
+proof: proof-build
+	@echo http://127.0.0.1:8001/
+	$(PYTHON) -m http.server 8001 --bind 127.0.0.1 --directory build/proof
