@@ -56,9 +56,24 @@ run: native
 	$(RUN)
 
 .PHONY: platforms mac web dos windows test clean
-platforms: mac web dos windows
+platforms: mac web-offline dos windows
 mac: dist/polar-courier
-web: dist/play.html
+# Emscripten build for a local HTTP server. Always recompile for a live demo.
+EMCC ?= $(if $(wildcard .emsdk/upstream/emscripten/emcc),.emsdk/upstream/emscripten/emcc,emcc)
+.PHONY: serve web-offline
+web: src/vm.c web/game.js web/index.html web/style.css tools/assemble.py game/rules.relay game/levels.json
+	mkdir -p build/web
+	$(PYTHON) tools/assemble.py build/web-data
+	$(EMCC) -std=c11 -O1 src/vm.c --no-entry -sENVIRONMENT=web -sMODULARIZE=1 -sEXPORT_NAME=createPolar \
+		-sEXPORTED_FUNCTIONS=_vm_run,_malloc -sEXPORTED_RUNTIME_METHODS=HEAP32 \
+		--extern-post-js build/web-data/data.js --extern-post-js web/game.js -o build/web/polar_courier.js
+	$(PYTHON) tools/package_web.py --server
+
+serve: web
+	@echo http://127.0.0.1:8000/
+	$(PYTHON) -m http.server 8000 --bind 127.0.0.1 --directory build/web
+
+web-offline: dist/play.html
 dos: dist/POLAR.COM
 windows: dist/PolarCourier.exe
 

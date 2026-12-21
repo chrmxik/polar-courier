@@ -15,19 +15,33 @@
     const buttons = [...document.querySelectorAll("[data-action]")];
 
     try {
-        const bytes = Uint8Array.from(atob(WASM), character => character.charCodeAt(0));
-        const module = await WebAssembly.compile(bytes);
-        const instance = await WebAssembly.instantiate(module);
         function report(detail) {
             if (typeof window !== "undefined" && window.parent !== window && location.protocol === "http:") {
                 window.parent.postMessage(detail, location.origin);
             }
         }
-        const { memory, vm_run: turn } = instance.exports;
-        report({ exports: Object.keys(instance.exports), size: bytes.length });
-        const state = new Int32Array(memory.buffer, 0, boardBase + width * height);
-        const programAddress = 512;
-        new Int32Array(memory.buffer, programAddress, program.length).set(program);
+        const words = boardBase + width * height;
+        let buffer, stateAddress, turn;
+        if (typeof createPolar === "function") {
+            // Emscripten reserves the low addresses for its own runtime.
+            const core = await createPolar();
+            stateAddress = core._malloc(4 * (words + program.length));
+            if (!stateAddress) throw Error("Allocation failed");
+            buffer = core.HEAP32.buffer;
+            turn = core._vm_run;
+        } else {
+            // The freestanding offline module owns all of linear memory.
+            const bytes = Uint8Array.from(atob(WASM), character => character.charCodeAt(0));
+            const module = await WebAssembly.compile(bytes);
+            const instance = await WebAssembly.instantiate(module);
+            stateAddress = 0;
+            buffer = instance.exports.memory.buffer;
+            turn = instance.exports.vm_run;
+            report({ exports: Object.keys(instance.exports), size: bytes.length });
+        }
+        const state = new Int32Array(buffer, stateAddress, words);
+        const programAddress = stateAddress + 4 * words;
+        new Int32Array(buffer, programAddress, program.length).set(program);
         let level = 0;
 
         const cells = Array.from({ length: width * height }, () => document.createElement("span"));
@@ -75,7 +89,7 @@
             if (state[r.status]) return;
             state[r.action] = action;
             const before = state[r.energy];
-            const result = turn(0, programAddress, program.length / 4);
+            const result = turn(stateAddress, programAddress, program.length / 4);
             report({ action, result, before, energy: state[r.energy], polarity: state[r.polarity] });
             if (result !== 0) {
                 elements.message.textContent = "Ошибка игровой логики. Перезапусти маршрут.";
