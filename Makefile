@@ -45,7 +45,11 @@ GAME = polar-courier$(EXE)
 all: native
 native: $(GAME)
 
-$(GAME): src/terminal.c src/vm.c $(ADAPTER) generated/data.h Makefile
+# Recompile on every classroom demonstration, even with an existing executable.
+.PHONY: force-compile
+force-compile:
+
+$(GAME): force-compile src/terminal.c src/vm.c $(ADAPTER) generated/data.h Makefile
 	$(CC) -std=c11 -O2 -Wall -Wextra -Igenerated src/terminal.c src/vm.c $(ADAPTER) -o $@
 
 run: native

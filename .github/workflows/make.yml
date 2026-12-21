@@ -14,6 +14,8 @@ jobs:
         shell: cmd
         run: |
           call run.cmd build || exit /b 1
+          if not exist polar-courier.exe exit /b 1
+          echo check-rebuild>polar-courier.exe
           call run.cmd < tests\moves.txt > game.log || exit /b 1
           findstr /C:"All routes complete!" game.log || exit /b 1
       - name: Run the exact VS Code terminal command in a clean build

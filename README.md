@@ -14,7 +14,7 @@
 .\run.cmd
 ```
 
-Сценарий запускает GNU Make. Если в `C:\RKPS\mingw64\bin` есть `mingw32-make.exe` и `gcc.exe`, он использует их по полным путям и добавляет эту папку в PATH только на время запуска. Без сценария можно выполнить `C:\RKPS\mingw64\bin\mingw32-make.exe run`. При ошибке `cc1` проверьте наличие компонента командой `Get-ChildItem C:\RKPS\mingw64 -Filter cc1.exe -Recurse`.
+Для сборки без запуска используйте `.\run.cmd build`. При каждом вызове GNU Make заново компилирует `src/terminal.c`, `src/vm.c` и `src/windows.c` в `polar-courier.exe` рядом с Makefile. Готовый файл в dist в сборке не участвует. Если в `C:\RKPS\mingw64\bin` есть `mingw32-make.exe` и `gcc.exe`, он использует их по полным путям и добавляет эту папку в PATH только на время запуска. Без сценария можно выполнить `C:\RKPS\mingw64\bin\mingw32-make.exe run`. При ошибке `cc1` проверьте наличие компонента командой `Get-ChildItem C:\RKPS\mingw64 -Filter cc1.exe -Recurse`.
 
 **Если команда make доступна в терминале VS Code на Windows, Linux, WSL или macOS**
 
