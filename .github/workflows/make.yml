@@ -16,3 +16,14 @@ jobs:
           call run.cmd build || exit /b 1
           call run.cmd < tests\moves.txt > game.log || exit /b 1
           findstr /C:"All routes complete!" game.log || exit /b 1
+      - name: Run the exact VS Code terminal command in a clean build
+        shell: pwsh
+        run: |
+          Remove-Item polar-courier.exe -ErrorAction Stop
+          if (!(Get-Command make.exe -ErrorAction SilentlyContinue)) {
+            $bin = (Get-Command mingw32-make.exe -ErrorAction Stop).Source
+            Copy-Item $bin "$env:RUNNER_TEMP/make.exe"
+            $env:PATH = "$env:RUNNER_TEMP;$env:PATH"
+          }
+          Get-Content -Raw tests/moves.txt | make run | Tee-Object -FilePath direct.log
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Quiet -SimpleMatch 'All routes complete!' direct.log)) { exit 1 }

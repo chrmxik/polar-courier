@@ -8,23 +8,19 @@
 
 Скачайте **Code → Download ZIP**, распакуйте архив и откройте в VS Code папку, где рядом лежат `Makefile`, `run.cmd` и `src`. В **Terminal → New Terminal** выполните команду для своей системы.
 
-**Windows 10/11 x64, PowerShell или cmd**
-
-```powershell
-.\run.cmd
-```
-
-Можно также дважды щёлкнуть по `run.cmd`. Сценарий вызывает GNU Make с целью `run`. Он ищет MinGW в MSYS2 и Make с GCC или Clang в PATH. Если инструментов нет, при первом запуске скачивает LLVM-MinGW с GNU Make с GitHub (182 МиБ), проверяет SHA-256 и распаковывает в `%LOCALAPPDATA%\PolarCourier`. Нужны curl.exe, tar.exe и PowerShell. Для сборки без запуска используйте `.\run.cmd build`. При отсутствии сети и инструментов готовая игра открывается через `dist\PolarCourier.exe`.
-
-**Linux, WSL, macOS и Windows с установленными GNU Make и GCC**
+**В терминале VS Code на Windows, Linux, WSL и macOS**
 
 ```sh
 make run
 ```
 
+Сборка работает офлайн с установленными GNU Make и GCC. В Windows также проверяются стандартные каталоги MSYS2 mingw64 и ucrt64. Для другого компилятора можно указать `make run CC=clang`. Команда `make run` собирает игру из исходников и запускает её в терминале.
+
 Если Make в Windows называется `mingw32-make`, выполните `mingw32-make run`. Команда `make` без аргументов только собирает игру в корне проекта. На Windows получается `polar-courier.exe`, на Unix — `polar-courier`. Правила и уровни уже подготовлены в `generated/data.h`. Для обычной сборки не нужны CMake, Python, Node.js или игровые библиотеки.
 
 В VS Code **Ctrl+Shift+B** (на Mac **⇧⌘B**) запускает эту же сборку и игру. Выберите вкладку Terminal и английскую раскладку. Для выхода нажмите Q.
+
+В Windows можно также запустить `.\run.cmd` из PowerShell или двойным щелчком. Сценарий ищет локальные инструменты и вызывает Make. Ничего не скачивает и не устанавливает. Если компилятора нет, для показа без сборки откройте `dist\PolarCourier.exe`.
 
 ## Дополнительный вариант сборки через CMake
 

@@ -7,10 +7,6 @@
             "command": "make",
             "args": ["run"],
             "options": { "cwd": "${workspaceFolder}" },
-            "windows": {
-                "command": "cmd.exe",
-                "args": ["/d", "/c", "run.cmd"]
-            },
             "group": { "kind": "build", "isDefault": true },
             "presentation": { "focus": true, "reveal": "always", "clear": true },
             "problemMatcher": ["$gcc"]

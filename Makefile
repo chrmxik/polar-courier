@@ -1,8 +1,5 @@
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
-ifeq ($(origin CC),default)
-CC = gcc
-endif
 
 CLANG ?= clang
 PYTHON ?= python3
@@ -16,11 +13,23 @@ DOS_OBJECTS = build/dos-start.o build/terminal.dos.o build/dos.dos.o build/vm.do
 
 ifeq ($(OS),Windows_NT)
 SHELL := cmd.exe
+# A VS Code terminal can see Make without seeing the MSYS2 compiler.
+ifeq ($(origin CC),default)
+CC := gcc
+ifneq ($(wildcard C:/msys64/mingw64/bin/gcc.exe),)
+CC := C:/msys64/mingw64/bin/gcc.exe
+else ifneq ($(wildcard C:/msys64/ucrt64/bin/gcc.exe),)
+CC := C:/msys64/ucrt64/bin/gcc.exe
+endif
+endif
 ADAPTER = src/windows.c
 RUN = .\$(GAME)
 
 EXE = .exe
 else
+ifeq ($(origin CC),default)
+CC = gcc
+endif
 ADAPTER = src/unix.c
 RUN = ./$(GAME)
 endif
